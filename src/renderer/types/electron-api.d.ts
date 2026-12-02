@@ -1089,6 +1089,24 @@ declare global {
         issues?: SentryIssue[];
         error?: string;
       }>;
+      // Local task management
+      localTasksList?: () => Promise<{
+        success: boolean;
+        tasks?: import('./localTasks').LocalTaskSummary[];
+        error?: string;
+      }>;
+      localTasksGet?: (filePath: string) => Promise<{
+        success: boolean;
+        task?: import('./localTasks').LocalTaskSummary;
+        error?: string;
+      }>;
+      localTasksCreate?: (args: { name: string; description?: string }) => Promise<{
+        success: boolean;
+        filePath?: string;
+        slug?: string;
+        error?: string;
+      }>;
+
       // Forgejo
       forgejoSaveCredentials?: (args: {
         instanceUrl: string;

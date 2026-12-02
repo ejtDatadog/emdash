@@ -13,6 +13,7 @@ import JiraIssueSelector from './JiraIssueSelector';
 import { GitLabIssueSelector } from './GitLabIssueSelector';
 import { PlainThreadSelector } from './PlainThreadSelector';
 import { ForgejoIssueSelector } from './ForgejoIssueSelector';
+import { LocalTaskSelector } from './LocalTaskSelector';
 import LinearSetupForm from './integrations/LinearSetupForm';
 import JiraSetupForm from './integrations/JiraSetupForm';
 import GitLabSetupForm from './integrations/GitLabSetupForm';
@@ -26,6 +27,7 @@ import { type JiraIssueSummary } from '../types/jira';
 import { type GitLabIssueSummary } from '../types/gitlab';
 import { type PlainThreadSummary } from '../types/plain';
 import { type ForgejoIssueSummary } from '../types/forgejo';
+import { type LocalTaskSummary } from '../types/localTasks';
 
 interface TaskAdvancedSettingsProps {
   isOpen: boolean;
@@ -88,6 +90,10 @@ interface TaskAdvancedSettingsProps {
   onForgejoIssueChange: (issue: ForgejoIssueSummary | null) => void;
   isForgejoConnected: boolean | null;
   onForgejoConnect: (credentials: { instanceUrl: string; token: string }) => Promise<void>;
+
+  // Local task management
+  selectedLocalTask: LocalTaskSummary | null;
+  onLocalTaskChange: (task: LocalTaskSummary | null) => void;
 }
 
 export const TaskAdvancedSettings: React.FC<TaskAdvancedSettingsProps> = ({
@@ -131,6 +137,8 @@ export const TaskAdvancedSettings: React.FC<TaskAdvancedSettingsProps> = ({
   onForgejoIssueChange,
   isForgejoConnected,
   onForgejoConnect,
+  selectedLocalTask,
+  onLocalTaskChange,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const workspaceProviderEnabled = useFeatureFlag('workspace-provider');
@@ -752,6 +760,21 @@ export const TaskAdvancedSettings: React.FC<TaskAdvancedSettingsProps> = ({
                     </Button>
                   )}
                 </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-[128px_1fr] items-start gap-4 p-2">
+              <Label htmlFor="local-task" className="pt-2">
+                Local task
+              </Label>
+              <div className="min-w-0 flex-1 overflow-hidden">
+                <LocalTaskSelector
+                  selectedTask={selectedLocalTask}
+                  onTaskChange={onLocalTaskChange}
+                  isOpen={isOpen}
+                  disabled={!hasInitialPromptSupport}
+                  className="w-full"
+                />
               </div>
             </div>
 

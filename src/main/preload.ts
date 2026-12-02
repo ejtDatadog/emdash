@@ -620,6 +620,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   sentrySearchIssues: (searchTerm: string, limit?: number) =>
     ipcRenderer.invoke('sentry:searchIssues', searchTerm, limit),
 
+  // Local task management integration
+  localTasksList: () => ipcRenderer.invoke('localTasks:list'),
+  localTasksGet: (filePath: string) => ipcRenderer.invoke('localTasks:get', filePath),
+  localTasksCreate: (args: { name: string; description?: string }) =>
+    ipcRenderer.invoke('localTasks:create', args),
+
   // Forgejo integration
   forgejoSaveCredentials: (args: { instanceUrl: string; token: string }) =>
     ipcRenderer.invoke('forgejo:saveCredentials', args),

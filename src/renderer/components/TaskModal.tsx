@@ -24,6 +24,7 @@ import { type JiraIssueSummary } from '../types/jira';
 import { type GitLabIssueSummary } from '../types/gitlab';
 import { type PlainThreadSummary } from '../types/plain';
 import { type ForgejoIssueSummary } from '../types/forgejo';
+import { type LocalTaskSummary } from '../types/localTasks';
 import {
   generateFriendlyTaskName,
   normalizeTaskName,
@@ -168,6 +169,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ onClose, initialProject, onCreate
   const [selectedForgejoIssue, setSelectedForgejoIssue] = useState<ForgejoIssueSummary | null>(
     null
   );
+  const [selectedLocalTask, setSelectedLocalTask] = useState<LocalTaskSummary | null>(null);
   const [autoApprove, setAutoApprove] = useState(false);
   const [useWorktree, setUseWorktree] = useState(true);
   const [useRemoteWorkspace, setUseRemoteWorkspace] = useState(false);
@@ -265,6 +267,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ onClose, initialProject, onCreate
       setSelectedGitlabIssue(null);
       setSelectedPlainThread(null);
       setSelectedForgejoIssue(null);
+      setSelectedLocalTask(null);
       setInitialPrompt('');
     }
   }, [hasInitialPromptSupport]);
@@ -290,6 +293,7 @@ const TaskModal: React.FC<TaskModalProps> = ({ onClose, initialProject, onCreate
     setSelectedGitlabIssue(null);
     setSelectedPlainThread(null);
     setSelectedForgejoIssue(null);
+    setSelectedLocalTask(null);
     setAutoApprove(false);
     setUseWorktree(true);
     userHasTypedRef.current = false;
@@ -390,6 +394,30 @@ const TaskModal: React.FC<TaskModalProps> = ({ onClose, initialProject, onCreate
     validate,
   ]);
 
+  const handleLocalTaskChange = useCallback(
+    (task: LocalTaskSummary | null) => {
+      setSelectedLocalTask(task);
+      if (!task) {
+        // Only clear the prompt if it was injected from a local task
+        setInitialPrompt('');
+        return;
+      }
+      // Populate task name from local task title (unless user already typed something)
+      if (!userHasTypedRef.current) {
+        const name = task.title.slice(0, MAX_TASK_NAME_LENGTH);
+        setTaskName(name);
+        setError(validate(name));
+        nameFromContextRef.current = true;
+      }
+      // Inject local task content as initial prompt
+      const parts: string[] = [`# ${task.title}`];
+      if (task.description) parts.push(task.description);
+      if (task.successCriteria) parts.push(`## Success Criteria\n${task.successCriteria}`);
+      setInitialPrompt(parts.join('\n\n'));
+    },
+    [validate]
+  );
+
   const handleNameChange = (val: string) => {
     setTaskName(val);
     setError(validate(val));
@@ -458,6 +486,12 @@ const TaskModal: React.FC<TaskModalProps> = ({ onClose, initialProject, onCreate
         useRemoteWorkspace,
         useRemoteWorkspace && workspaceProviderConfig ? workspaceProviderConfig : undefined
       );
+
+      // Mirror to local task management system (only when not already linked to an existing task)
+      if (!selectedLocalTask && window.electronAPI?.localTasksCreate) {
+        void window.electronAPI.localTasksCreate({ name: finalName });
+      }
+
       onClose();
     } catch (error) {
       console.error('Failed to create task:', error);
@@ -576,6 +610,8 @@ const TaskModal: React.FC<TaskModalProps> = ({ onClose, initialProject, onCreate
             onForgejoIssueChange={setSelectedForgejoIssue}
             isForgejoConnected={integrations.isForgejoConnected}
             onForgejoConnect={integrations.handleForgejoConnect}
+            selectedLocalTask={selectedLocalTask}
+            onLocalTaskChange={handleLocalTaskChange}
           />
         </div>
 
